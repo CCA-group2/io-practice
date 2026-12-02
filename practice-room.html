@@ -1,0 +1,1430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IO Practice Room</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%8E%99%EF%B8%8F%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#EEF3F5; --surface:#FFFFFF; --ink:#18263A; --muted:#55657A; --line:#D3DDE3;
+  --stage:#CFE6DF; --stage-deep:#9CCBBE; --accent:#F2A93B; --accent-ink:#18263A;
+  --rec:#D6423A; --good:#2E7D5B; --focus:#2D63C8; --npc-top:#2E6E73; --skin:#EDBB96; --hair:#3A2A2C;
+  --bubble:#FFFFFF; --meter-off:#DCE4EA; --lineA:#2D63C8; --lineB:#D98A1C; --lineC:#2E7D5B;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#101922; --surface:#17212C; --ink:#E6EDF3; --muted:#A3B1C0; --line:#2B3947;
+    --stage:#1E3A36; --stage-deep:#2D5A52; --accent:#F2B04B; --accent-ink:#17212C;
+    --rec:#F06A5F; --good:#5CC495; --focus:#86AEF6; --npc-top:#3C8A90; --bubble:#1F2B38; --meter-off:#2B3947;
+    --lineA:#86AEF6; --lineB:#F2B04B; --lineC:#5CC495;
+    color-scheme:dark;
+  }
+}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  font-size:17px;line-height:1.55}
+h1,h2,h3{font-family:"Bricolage Grotesque","Atkinson Hyperlegible",system-ui,sans-serif;line-height:1.15;margin:0}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.wrap{max-width:900px;margin:0 auto;padding:18px 18px 40px}
+[hidden]{display:none !important}
+.muted{color:var(--muted)} .small{font-size:.88rem}
+
+/* top bar */
+.brand{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;gap:12px;flex-wrap:wrap}
+.brand .title{font-family:"Bricolage Grotesque",sans-serif;font-weight:800;font-size:1.1rem}
+.nav{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.nav button{background:none;border:1px solid transparent;border-radius:999px;padding:5px 12px;cursor:pointer;color:var(--muted)}
+.nav button[aria-current="page"]{border-color:var(--ink);color:var(--ink);font-weight:700}
+.iconbtn{background:none;border:1px solid var(--line);border-radius:999px;padding:5px 12px;cursor:pointer;font-size:.9rem;color:var(--muted)}
+.iconbtn[aria-pressed="true"]{color:var(--ink);border-color:var(--ink)}
+
+/* AI notice */
+.modal{position:fixed;inset:0;background:rgba(10,18,28,.55);display:grid;place-items:center;padding:18px;z-index:50}
+.modal .card{background:var(--surface);border-radius:20px;max-width:620px;width:100%;padding:24px;max-height:90vh;overflow:auto}
+.modal h2{font-size:1.4rem;margin-bottom:6px}
+.modal li{margin:10px 0}
+.modal li span{display:block;color:var(--muted);font-size:.93rem}
+footer.ai-foot{max-width:900px;margin:0 auto;padding:0 18px 28px;color:var(--muted);font-size:.85rem}
+
+/* Ms. Cho */
+.npc{width:150px;height:165px;flex:none;position:relative}
+.npc svg{width:100%;height:100%;display:block;overflow:visible}
+.npc .eyes{transform-origin:100px 98px;animation:blink 5.5s infinite}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+.npc .mouth-open{transform-origin:100px 119px;transform:scaleY(0)}
+.npc.talking .mouth-open{animation:talk .28s ease-in-out infinite alternate}
+.npc.talking .mouth-closed{opacity:0}
+@keyframes talk{from{transform:scaleY(.25)}to{transform:scaleY(1)}}
+.npc .head{transform-origin:100px 140px;transition:transform .4s}
+.npc.listening .head{transform:rotate(-5deg)}
+.npc.thinking .pupils{transform:translate(2px,-3px)}
+.npc .pupils{transition:transform .3s}
+.npc .bars{opacity:0;transition:opacity .2s}
+.npc.listening .bars{opacity:1}
+.npc .bars rect{transform-box:fill-box;transform-origin:center bottom;animation:bar .9s ease-in-out infinite}
+.npc .bars rect:nth-child(2){animation-delay:.15s}.npc .bars rect:nth-child(3){animation-delay:.3s}
+@keyframes bar{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}
+.npc .dots{opacity:0}
+.npc.thinking .dots{opacity:1}
+.npc .dots circle{animation:dot 1.2s infinite}
+.npc .dots circle:nth-child(2){animation-delay:.2s}.npc .dots circle:nth-child(3){animation-delay:.4s}
+@keyframes dot{0%,100%{opacity:.25}50%{opacity:1}}
+
+.stage{display:flex;gap:18px;align-items:flex-end;background:var(--stage);border-radius:28px 28px 28px 6px;padding:22px 22px 0;position:relative;overflow:hidden}
+.stage::before{content:"";position:absolute;left:-40px;bottom:-90px;width:260px;height:260px;border-radius:50%;background:var(--stage-deep);opacity:.55}
+.stage .npc{z-index:1}
+.bubble{position:relative;z-index:1;background:var(--bubble);border-radius:20px;padding:18px 20px;margin-bottom:22px;flex:1;min-width:0;box-shadow:0 1px 0 var(--line)}
+.bubble::before{content:"";position:absolute;left:-10px;bottom:22px;border:10px solid transparent;border-right-color:var(--bubble);border-left:0}
+.bubble .who{font-weight:700;font-size:.9rem;color:var(--npc-top);margin-bottom:4px}
+.bubble .ack{color:var(--muted);margin:0 0 6px}
+.bubble .q{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-size:clamp(1.25rem,2.6vw,1.6rem);font-weight:700;line-height:1.25;margin:0}
+.bubble .q.plain{font-family:"Atkinson Hyperlegible",sans-serif;font-size:1.12rem;font-weight:500;line-height:1.5}
+.bubble .alt{margin:10px 0 0;padding-top:10px;border-top:1px dashed var(--line)}
+
+/* setup */
+.group{margin-top:26px}
+.group > h2{font-size:1.15rem;margin-bottom:10px}
+.seg{display:inline-flex;border:2px solid var(--ink);border-radius:12px;overflow:hidden}
+.seg label{position:relative}
+.seg input{position:absolute;opacity:0;inset:0;cursor:pointer;margin:0}
+.seg span{display:block;padding:8px 20px;font-weight:700}
+.seg input:checked + span{background:var(--ink);color:var(--bg)}
+.seg input:focus-visible + span{outline:3px solid var(--focus);outline-offset:-3px}
+.themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.opt{position:relative;display:block}
+.opt input{position:absolute;opacity:0;inset:0;cursor:pointer;margin:0}
+.opt .face{display:block;border:1.5px solid var(--line);background:var(--surface);border-radius:14px;padding:12px 14px;cursor:pointer;height:100%}
+.opt .face b{display:block;font-family:"Bricolage Grotesque",sans-serif;font-size:1.05rem}
+.opt .face small{color:var(--muted);font-size:.82rem}
+.opt input:checked + .face{border-color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.opt input:focus-visible + .face{outline:3px solid var(--focus);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{position:relative}
+.chip input{position:absolute;opacity:0;inset:0;cursor:pointer;margin:0}
+.chip span{display:block;padding:7px 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);cursor:pointer}
+.chip input:checked + span{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
+.chip input:focus-visible + span{outline:3px solid var(--focus);outline-offset:2px}
+.linkbtn{background:none;border:0;padding:0;color:var(--focus);text-decoration:underline;cursor:pointer;font-size:.95rem}
+.primary{background:var(--accent);color:var(--accent-ink);border:0;border-radius:14px;padding:14px 26px;font-weight:700;font-size:1.05rem;cursor:pointer}
+.primary:disabled{opacity:.45;cursor:not-allowed}
+.secondary{background:var(--surface);border:1.5px solid var(--ink);border-radius:14px;padding:12px 20px;font-weight:700;cursor:pointer}
+.notice{margin-top:18px;border-left:4px solid var(--accent);background:var(--surface);padding:10px 14px;border-radius:0 10px 10px 0;font-size:.95rem}
+.notice.support{border-left-color:var(--npc-top)}
+.lasttime{margin-top:22px;border-left:4px solid var(--npc-top);background:var(--surface);padding:12px 16px;border-radius:0 12px 12px 0}
+.lasttime b{display:block;margin-bottom:2px}
+.lasttime ul{margin:6px 0 0;padding-left:20px}
+.startrow{margin-top:30px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+
+/* interview */
+.topbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-bottom:14px}
+.pill{border-radius:999px;background:var(--surface);border:1px solid var(--line);padding:3px 12px;font-size:.88rem}
+.steps{display:flex;gap:6px;align-items:center}
+.steps i{width:28px;height:6px;border-radius:3px;background:var(--meter-off);display:block}
+.steps i.done{background:var(--ink)} .steps i.now{background:var(--accent)}
+.clock{margin-left:auto;display:flex;align-items:center;gap:10px;font-variant-numeric:tabular-nums}
+.track{width:140px;height:8px;background:var(--meter-off);border-radius:4px;position:relative}
+.track .fill{height:100%;background:var(--good);border-radius:4px;width:0}
+.track .mark{position:absolute;top:-4px;width:2px;height:16px;background:var(--muted)}
+.qtools{display:flex;gap:14px;margin:12px 4px 0;flex-wrap:wrap}
+.answer{margin-top:18px;background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:18px}
+.answer-head{display:flex;align-items:center;gap:18px}
+.mic{width:76px;height:76px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);cursor:pointer;flex:none;display:grid;place-items:center;position:relative}
+.mic svg{width:30px;height:30px}
+.mic.on{background:var(--rec);color:#fff}
+.mic.on::after{content:"";position:absolute;inset:-7px;border-radius:50%;border:3px solid var(--rec);animation:pulse 1.4s ease-out infinite}
+@keyframes pulse{from{transform:scale(.92);opacity:.9}to{transform:scale(1.18);opacity:0}}
+.mic:disabled{opacity:.4;cursor:not-allowed}
+.status b{display:block;font-size:1.05rem}
+.t{font-variant-numeric:tabular-nums}
+.transcript{margin-top:14px;min-height:90px;max-height:260px;overflow:auto;padding:12px 14px;border-radius:12px;background:var(--bg);white-space:pre-wrap}
+.transcript .partial{color:var(--muted)}
+.transcript:empty::before{content:attr(data-empty);color:var(--muted)}
+textarea.typed{width:100%;min-height:130px;margin-top:14px;padding:12px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);resize:vertical;line-height:1.5}
+.answer-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap}
+.answer-foot .left{display:flex;gap:16px;flex-wrap:wrap}
+.tip{margin-top:10px;font-size:.88rem;color:var(--muted)}
+.dictate{margin-top:14px;padding:12px 14px;border-radius:12px;border:1.5px dashed var(--line)}
+.dictate ul{margin:6px 0;padding-left:20px}
+.dictate li{margin:2px 0}
+kbd{font:inherit;font-size:.85em;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;background:var(--bg)}
+.voicerow{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.voicerow select{max-width:100%;min-width:240px;padding:10px 12px;border-radius:12px;border:1.5px solid var(--ink);background:var(--surface)}
+.voicerow .secondary{padding:9px 16px}
+.diag{white-space:pre-wrap;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85rem}
+details.log{margin-top:22px}
+details.log summary{cursor:pointer;color:var(--muted)}
+.logline{margin:10px 0;padding-left:12px;border-left:3px solid var(--line)}
+.logline.st{border-left-color:var(--accent)}
+.logline .r{font-weight:700;font-size:.85rem;color:var(--muted)}
+.endrow{text-align:right;margin-top:12px}
+
+/* feedback */
+.crit{margin-top:30px;display:grid;grid-template-columns:150px 1fr;gap:6px 26px;padding-top:22px;border-top:2px solid var(--ink)}
+.crit .score{font-family:"Bricolage Grotesque",sans-serif}
+.crit .score .n{font-size:3.2rem;font-weight:800;line-height:1}
+.crit .score .of{font-size:1.1rem;color:var(--muted)}
+.crit .score .band{display:block;font-size:.9rem;color:var(--muted);margin-top:4px}
+.meter{display:flex;gap:3px;margin-top:10px}
+.meter i{flex:1;height:8px;border-radius:2px;background:var(--meter-off)}
+.meter i.on{background:var(--accent)}
+.crit h3{font-size:1.3rem}
+.crit .sub{color:var(--muted);font-size:.92rem;margin:2px 0 10px}
+.crit ul{margin:6px 0 0;padding-left:20px}
+.crit li{margin:4px 0}
+.crit .lbl{font-weight:700;margin-top:12px}
+.crit details{margin-top:12px;font-size:.92rem}
+.crit details summary{cursor:pointer;color:var(--focus)}
+.section{margin-top:36px}
+.section h2{font-size:1.3rem;margin-bottom:10px}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:520px}
+th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:.88rem;color:var(--muted);font-weight:700}
+td.said{text-decoration:line-through;text-decoration-color:var(--rec);text-decoration-thickness:1.5px}
+td.better{font-weight:700}
+.status-chip{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.85rem;font-weight:700;white-space:nowrap}
+.st-improved{background:color-mix(in srgb,var(--good) 18%,transparent);color:var(--good)}
+.st-still{background:color-mix(in srgb,var(--rec) 15%,transparent);color:var(--rec)}
+.st-unclear{background:var(--meter-off);color:var(--muted)}
+.loading{margin-top:24px;display:flex;align-items:center;gap:12px;color:var(--muted)}
+.spinner{width:22px;height:22px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--accent);animation:spin 1s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:36px}
+.err{color:var(--rec);margin-top:12px}
+
+/* progress */
+.chart{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;overflow-x:auto}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:.9rem;margin-top:8px}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.issues{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.issues > div{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.issues h3{font-size:1.05rem;margin-bottom:6px}
+.issues ul{margin:0;padding-left:20px}
+.empty{color:var(--muted)}
+
+@media (max-width:640px){
+  .stage{flex-direction:column;align-items:stretch;padding:16px 16px 0}
+  .stage .npc{order:2;align-self:flex-start;width:120px;height:132px}
+  .bubble{margin-bottom:0}
+  .bubble::before{left:30px;bottom:-10px;border:10px solid transparent;border-top-color:var(--bubble);border-bottom:0}
+  .clock{margin-left:0;width:100%}
+  .crit{grid-template-columns:1fr}
+  .mic{width:66px;height:66px}
+}
+@media (prefers-reduced-motion: reduce){ *,*::before,*::after{animation:none !important;transition:none !important} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="notice support" id="bridgeLost" hidden><b>The connection tab was closed.</b> Open the practice room again from your school link, and keep the first tab open while you practise.<br><span class="muted">처음 연 학교 링크 탭이 닫혔어요. 학교 링크에서 연습실을 다시 열고, 연습하는 동안 첫 번째 탭은 닫지 마세요.</span> <a id="bridgeLink" href="#" hidden>Open the school link</a></div>
+  <div class="brand">
+    <span class="title">IO practice room</span>
+    <div class="nav" id="nav" hidden>
+      <button type="button" data-view="setup" aria-current="page">Practise</button>
+      <button type="button" data-view="progress">My progress</button>
+      <button type="button" data-view="teacher" id="navTeacher" hidden>Class overview</button>
+      <button class="iconbtn" id="voiceToggle" aria-pressed="true" type="button">Voice: on</button>
+    </div>
+  </div>
+
+  <!-- loading / blocked -->
+  <section id="boot">
+    <div class="loading"><span class="spinner" aria-hidden="true"></span><span>Connecting to your school account…</span></div>
+    <p class="err" id="bootErr" hidden></p>
+  </section>
+
+  <!-- ================= SETUP ================= -->
+  <section id="setup" hidden>
+    <div class="stage">
+      <div class="npc" data-npc></div>
+      <div class="bubble">
+        <div class="who">Ms. Cho</div>
+        <p class="q" style="font-size:1.2rem">Hi, I’m Ms. Cho. Choose your level, a theme and a topic, and I’ll ask you a few questions for about five minutes, just like the general discussion in your IO.</p>
+      </div>
+    </div>
+
+    <div class="lasttime" id="lastTime" hidden></div>
+
+    <div class="group">
+      <h2>Your level</h2>
+      <div class="seg" role="radiogroup" aria-label="Level">
+        <label><input type="radio" name="level" value="SL" checked><span>SL</span></label>
+        <label><input type="radio" name="level" value="HL"><span>HL</span></label>
+      </div>
+    </div>
+    <div class="group">
+      <h2>Theme</h2>
+      <div class="themes" id="themeList" role="radiogroup" aria-label="Theme"></div>
+    </div>
+    <div class="group" id="topicGroup" hidden>
+      <h2>Topic</h2>
+      <div class="chips" id="topicList" role="radiogroup" aria-label="Topic"></div>
+    </div>
+    <div class="group">
+      <h2>Feedback language</h2>
+      <div class="seg" role="radiogroup" aria-label="Feedback language">
+        <label><input type="radio" name="fblang" value="en" checked><span>English</span></label>
+        <label><input type="radio" name="fblang" value="ko"><span>한국어</span></label>
+      </div>
+      <p class="muted small" style="margin:6px 0 0">Examples and corrections always stay in English.</p>
+    </div>
+    <div class="group">
+      <h2>Ms. Cho’s voice</h2>
+      <div class="voicerow">
+        <select id="voiceSelect" aria-label="Ms. Cho’s voice"></select>
+        <button class="secondary" id="voiceTest" type="button">Play a sample</button>
+      </div>
+      <p class="muted small" id="voiceTip" style="margin:6px 0 0"></p>
+    </div>
+    <div class="startrow">
+      <button class="primary" id="startBtn" type="button" disabled>Start the discussion</button>
+      <button class="linkbtn" id="randomBtn" type="button">Pick a random theme and topic</button>
+    </div>
+    <div class="notice" id="setupNotice" hidden></div>
+  </section>
+
+  <!-- ================= INTERVIEW ================= -->
+  <section id="interview" hidden>
+    <div class="topbar">
+      <span class="pill" id="ctxLevel">SL</span>
+      <span class="pill" id="ctxTopic">Topic</span>
+      <div class="steps" id="steps" aria-label="Question progress"></div>
+      <div class="clock" aria-label="Discussion time">
+        <span class="t" id="clockText">0:00</span>
+        <div class="track" title="Target: 5–6 minutes"><div class="fill" id="clockFill"></div><span class="mark" style="left:83.3%"></span></div>
+        <span class="muted small">5–6 min</span>
+      </div>
+    </div>
+    <div class="stage">
+      <div class="npc" data-npc></div>
+      <div class="bubble" aria-live="polite">
+        <div class="who">Ms. Cho</div>
+        <p class="ack" id="ackText" hidden></p>
+        <p class="q" id="qText"></p>
+        <p class="alt" id="altText" hidden></p>
+      </div>
+    </div>
+    <div class="qtools">
+      <button class="linkbtn" id="repeatBtn" type="button">Could you repeat that?</button>
+      <button class="linkbtn" id="rephraseBtn" type="button">Could you say that more simply?</button>
+    </div>
+    <p class="notice support" id="supportBox" hidden>It sounds like you mentioned something important. If you’re worried or upset about anything, please talk to your teacher or the school counsellor. You can stop this practice at any time.<br><span class="muted">걱정되거나 힘든 일이 있다면 담임 선생님이나 상담 선생님께 꼭 이야기해 주세요. 연습은 언제든 멈춰도 괜찮아요.</span></p>
+    <div class="answer" id="answerBox">
+      <div class="answer-head">
+        <button class="mic" id="micBtn" type="button" aria-label="Start speaking">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+        </button>
+        <div class="status">
+          <b id="micLabel">Press the microphone and answer out loud</b>
+          <span class="muted small">Speaking time for this answer: <span class="t" id="ansTime">0:00</span></span>
+        </div>
+      </div>
+      <div class="transcript" id="transcript" data-empty="Your words will appear here as you speak."></div>
+      <div class="dictate" id="dictateHelp">
+        <b>Answer out loud with voice typing</b> <span class="muted">(음성 입력으로 말해서 답하세요)</span>
+        <ul>
+          <li><b>Windows:</b> click the answer box, then press <kbd>⊞ Win</kbd> + <kbd>H</kbd></li>
+          <li><b>Mac:</b> click the answer box, then press <kbd>Fn</kbd> (🌐) twice</li>
+          <li><b>Chromebook:</b> press <kbd>Search</kbd> + <kbd>D</kbd></li>
+          <li><b>Phone or tablet:</b> tap the 🎤 on your keyboard</li>
+        </ul>
+        <span class="muted small">Speak your answer instead of typing it. That’s how you practise for the real IO.</span>
+      </div>
+      <textarea class="typed" id="typed" hidden placeholder="Click here, turn on voice typing, then answer out loud."></textarea>
+      <div class="answer-foot">
+        <div class="left">
+          <button class="linkbtn" id="clearBtn" type="button">Clear and start this answer again</button>
+          <button class="linkbtn" id="typeToggle" type="button">Type instead</button>
+        </div>
+        <button class="primary" id="doneBtn" type="button">I’ve finished my answer</button>
+      </div>
+      <p class="tip">Aim for about a minute: give your answer, explain why, add an example, then compare or evaluate.</p>
+      <p class="err" id="answerErr" hidden></p>
+    </div>
+    <div class="endrow"><button class="linkbtn" id="endBtn" type="button" hidden>End the discussion and get feedback</button></div>
+    <details class="log" id="logBox" hidden>
+      <summary>Earlier in our conversation</summary>
+      <div id="logList"></div>
+    </details>
+  </section>
+
+  <!-- ================= FEEDBACK ================= -->
+  <section id="feedback" hidden>
+    <div class="stage">
+      <div class="npc" data-npc></div>
+      <div class="bubble" aria-live="polite">
+        <div class="who">Ms. Cho</div>
+        <p class="q plain" id="fbOverall"></p>
+      </div>
+    </div>
+    <div class="loading" id="fbLoading"><span class="spinner" aria-hidden="true"></span><span>Reading your answers against the rubric and your earlier practice. This can take up to a minute.</span></div>
+    <p class="err" id="fbErr" hidden></p>
+    <div class="actions" id="fbRetryRow" hidden><button class="secondary" id="fbRetry" type="button">Try the feedback again</button></div>
+    <p class="notice support" id="fbSupport" hidden>If anything we talked about is worrying you, please talk to your teacher or the school counsellor. <span class="muted">걱정되는 일이 있다면 선생님이나 상담 선생님께 이야기해 주세요.</span></p>
+
+    <div id="fbBody" hidden>
+      <p class="notice" id="fbNote"></p>
+      <div class="section" id="progSec" hidden>
+        <h2 id="progTitle">Since last time</h2>
+        <div class="tablewrap"><table><thead><tr><th id="progH1">Earlier issue</th><th id="progH2">Today</th><th id="progH3">Evidence</th></tr></thead><tbody id="progBody"></tbody></table></div>
+      </div>
+      <div id="critList"></div>
+      <div class="section" id="corrSec" hidden>
+        <h2>Language to fix</h2>
+        <div class="tablewrap"><table><thead><tr><th>You said</th><th>Try</th><th>Why</th></tr></thead><tbody id="corrBody"></tbody></table></div>
+      </div>
+      <div class="section" id="upSec" hidden>
+        <h2>Vocabulary to try next time</h2>
+        <div class="tablewrap"><table><thead><tr><th>Instead of</th><th>Try</th></tr></thead><tbody id="upBody"></tbody></table></div>
+      </div>
+      <div class="section" id="nextSec" hidden>
+        <h2>For your next practice</h2>
+        <ul id="nextList"></ul>
+      </div>
+    </div>
+    <div class="section">
+      <details id="fbTranscriptBox">
+        <summary style="cursor:pointer;font-weight:700">Full transcript</summary>
+        <div id="fbTranscript"></div>
+      </details>
+    </div>
+    <div class="actions">
+      <button class="primary" id="againBtn" type="button">Practise this topic again</button>
+      <button class="secondary" id="newBtn" type="button">Choose a new topic</button>
+      <button class="secondary" id="toProgressBtn" type="button">See my progress</button>
+    </div>
+  </section>
+
+  <!-- ================= PROGRESS ================= -->
+  <section id="progress" hidden>
+    <h1 style="font-size:1.8rem">My progress</h1>
+    <p class="muted" id="progSummary"></p>
+    <div id="progContent">
+      <div class="section">
+        <h2>Scores over time</h2>
+        <div class="chart" id="chart"></div>
+        <div class="legend"><span><i style="background:var(--lineA)"></i>A: Language (out of 12)</span><span><i style="background:var(--lineB)"></i>B2: Message (out of 6)</span><span><i style="background:var(--lineC)"></i>C: Interaction (out of 6)</span></div>
+      </div>
+      <div class="section">
+        <h2>Patterns in my feedback</h2>
+        <div class="issues">
+          <div><h3>Keeps coming up</h3><ul id="issStill"></ul></div>
+          <div><h3>Getting better</h3><ul id="issBetter"></ul></div>
+          <div><h3>From my last practice</h3><ul id="issLast"></ul></div>
+        </div>
+      </div>
+      <div class="section">
+        <h2>All my practice sessions</h2>
+        <div class="tablewrap"><table><thead><tr><th>Date</th><th>Level</th><th>Topic</th><th>A</th><th>B2</th><th>C</th></tr></thead><tbody id="sessBody"></tbody></table></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= TEACHER ================= -->
+  <section id="teacher" hidden>
+    <h1 style="font-size:1.8rem">Class overview</h1>
+    <p class="muted">Averages use each student’s last three sessions. Recurring issues use the last five. <a id="sheetLink" href="#" target="_blank" rel="noopener">Open the full records sheet</a></p>
+    <div class="loading" id="tLoading"><span class="spinner" aria-hidden="true"></span><span>Loading…</span></div>
+    <div class="tablewrap"><table><thead><tr><th>Student</th><th>Sessions</th><th>Last practice</th><th>A</th><th>B2</th><th>C</th><th>Recurring issues</th><th>Alerts</th></tr></thead><tbody id="tBody"></tbody></table></div>
+  </section>
+</div>
+
+<footer class="ai-foot" id="aiFoot" hidden>Ms. Cho is an AI practice partner (Claude, by Anthropic), not your teacher. Questions, scores and feedback are generated by AI and can be wrong. Your practice records are saved and your teacher can read them.</footer>
+
+<div class="modal" id="noticeModal" hidden role="dialog" aria-modal="true" aria-labelledby="noticeTitle">
+  <div class="card">
+    <h2 id="noticeTitle">Before you start</h2>
+    <p class="muted" style="margin:0">시작하기 전에 꼭 읽어 주세요</p>
+    <ul>
+      <li>Ms. Cho in this app is an <b>AI practice partner</b>, not your real teacher. Her questions and feedback are generated by AI (Claude, made by Anthropic) and can be wrong.<span>이 앱의 Ms. Cho는 실제 선생님이 아닌 AI 연습 상대예요. 질문과 피드백은 AI가 만든 것이라 틀릴 수 있어요.</span></li>
+      <li>Scores are practice estimates, not your real IO marks.<span>점수는 연습용 추정치이며 실제 IO 점수가 아니에요.</span></li>
+      <li>Your voice is turned into text by your browser’s speech recognition (Google in Chrome, Microsoft in Edge). Your answers, scores and feedback are saved, and your teacher can read them.<span>음성은 브라우저의 음성 인식(Chrome은 Google, Edge는 Microsoft)으로 텍스트로 바뀌어요. 답변 기록, 점수, 피드백은 저장되며 선생님이 볼 수 있어요.</span></li>
+      <li>Don’t share personal information such as your address, phone number or passwords.<span>주소, 전화번호, 비밀번호 같은 개인정보는 말하지 마세요.</span></li>
+      <li>If something worries or upsets you, talk to your teacher or the school counsellor.<span>걱정되거나 힘든 일이 있으면 선생님이나 상담 선생님께 이야기해 주세요.</span></li>
+    </ul>
+    <button class="primary" id="noticeOk" type="button">I understand / 확인했어요</button>
+  </div>
+</div>
+
+<template id="npcTpl">
+<svg viewBox="0 0 200 220" role="img" aria-label="Ms. Cho">
+  <g class="head">
+    <path d="M24 222 C26 170 58 150 100 150 C142 150 174 170 176 222 Z" fill="var(--npc-top)"/>
+    <path d="M86 151 L100 172 L114 151 Z" fill="#F7F3EA"/>
+    <rect x="89" y="126" width="22" height="28" rx="9" fill="var(--skin)"/>
+    <path d="M100 40 C70 40 52 58 51 88 C50 104 49 116 46 126 C50 134 58 137 64 133 C68 139 76 139 80 135 L120 135 C124 139 132 139 136 133 C142 137 150 134 154 126 C151 116 150 104 149 88 C148 58 130 40 100 40 Z" fill="var(--hair)"/>
+    <ellipse cx="100" cy="97" rx="40" ry="43" fill="var(--skin)"/>
+    <path d="M57 90 C53 62 76 46 104 46 C129 46 148 64 144 96 C139 82 129 71 114 66 C104 74 84 80 57 90 Z" fill="var(--hair)"/>
+    <path d="M58 86 C51 100 60 108 54 118 C52 124 56 128 52 133 C62 130 64 121 62 112 C64 104 59 98 63 90 Z M142 86 C149 100 140 108 146 118 C148 124 144 128 148 133 C138 130 136 121 138 112 C136 104 141 98 137 90 Z" fill="var(--hair)"/>
+    <path d="M78 56 Q90 50 102 52" stroke="#FFFFFF" stroke-opacity=".18" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <path d="M77 84 Q84 81 91 83 M109 83 Q116 81 123 84" stroke="var(--hair)" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+    <g class="eyes"><g class="pupils">
+      <ellipse cx="84" cy="99" rx="4.6" ry="5.8" fill="#1B2433"/>
+      <ellipse cx="116" cy="99" rx="4.6" ry="5.8" fill="#1B2433"/>
+      <circle cx="85.8" cy="96.6" r="1.6" fill="#fff"/>
+      <circle cx="117.8" cy="96.6" r="1.6" fill="#fff"/>
+    </g></g>
+    <circle cx="73" cy="113" r="6.5" fill="#F07A7A" opacity=".32"/>
+    <circle cx="127" cy="113" r="6.5" fill="#F07A7A" opacity=".32"/>
+    <path class="mouth-closed" d="M93 117 Q100 124 107 117" stroke="#7A3030" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+    <ellipse class="mouth-open" cx="100" cy="119" rx="6" ry="5" fill="#7A3030"/>
+  </g>
+  <g class="bars" fill="var(--npc-top)">
+    <rect x="164" y="70" width="5" height="20" rx="2"/>
+    <rect x="173" y="62" width="5" height="28" rx="2"/>
+    <rect x="182" y="72" width="5" height="18" rx="2"/>
+  </g>
+  <g class="dots" fill="var(--npc-top)">
+    <circle cx="160" cy="48" r="4"/><circle cx="172" cy="48" r="4"/><circle cx="184" cy="48" r="4"/>
+  </g>
+</svg>
+</template>
+
+<script>
+/* ===================== Question bank ===================== */
+const BANK = [
+ {id:"identities", name:"Identities", blurb:"Who we are", topics:[
+  {name:"Lifestyles", qs:[
+   "How does social media influence the lifestyles of teenagers today? How does social media influence your lifestyle?",
+   "What are some of the factors that shape our lifestyles today?",
+   "Do you think that younger generations have a healthier lifestyle than older generations? What makes you say that?",
+   "What is the role of culture in shaping our lifestyle? Can you give an example of that?",
+   "In what ways can healthy or unhealthy lifestyle habits impact people’s future opportunities or goals?",
+   "To what extent do peer groups influence the lifestyle choices and habits of young people?",
+   "How would you describe your own lifestyle? What are some of the factors that shaped your current lifestyle?",
+   "What can the way people spend their free time tell us about their values and identities?",
+   "How can travel or exposure to different cultures affect a person’s lifestyle and identity? Have you had a travel experience that influenced your current lifestyle?",
+   "How do economic circumstances affect the lifestyles that people can choose to live? How does the current economy impact your own lifestyle?"]},
+  {name:"Health and well-being", qs:[
+   "Do you think you should pay attention to your health? What do you do in your daily routine to maintain a healthy lifestyle?",
+   "How might a financial situation affect someone’s ability to live a healthy lifestyle?",
+   "In your opinion, are e-cigarettes or vaping a good solution to preventing cigarette smoking?",
+   "How does your school cafeteria promote a healthy lifestyle?",
+   "How do personal hobbies or interests contribute to well-being? What are some of your own hobbies or interests that promote a healthy lifestyle? Are there any new hobbies that you would like to try to promote health and well-being?",
+   "Do you think that society is paying too much or not enough attention to well-being? What makes you say that?",
+   "What does your school or culture do that promotes well-being?",
+   "What is the role of healthy eating on well-being? Do you think being a vegetarian would promote a healthier lifestyle? Why or why not?",
+   "What is the role of energy drinks or sugary drinks on the health and well-being of young people today?",
+   "Do you drink energy drinks? Why or why not?",
+   "Do you think governments should get involved in individual health choices? Can you think of any examples of government health mandates in the current news?"]},
+  {name:"Beliefs and values", qs:[
+   "What are some of your most important beliefs or values? What factors helped to shape your beliefs and values?",
+   "Do you think society or family plays a larger role in forming our beliefs and values?",
+   "Do you believe in astrology? Why do you think some people believe in astrology?",
+   "In what ways do music, art, or literature reflect people’s values? Can you think of an example of music, art, or literature that reflects the values of your culture or the culture of the anglophone world?",
+   "Do you have any superstitions? Why do you think people are superstitious?",
+   "What is the role of religion in your family? Your society?",
+   "Many societies and governments promote national pride, as seen in the Pledge of Allegiance in the United States. Can you think of an example of how national pride is a part of daily or seasonal practice?",
+   "Why do you think governments promote national pride?",
+   "Would you be friends with someone with very different beliefs or values than you? Why or why not? Can you give an example of a friend who holds different beliefs or values from you?",
+   "What happens when someone’s beliefs are different from the majority in their community? Can you give an example of this?",
+   "To what extent should people change their values to adapt to new environments?"]},
+  {name:"Subcultures", qs:[
+   "How does belonging to a subculture influence a person’s sense of identity?",
+   "Which subcultures do you consider yourself to be a member of?",
+   "How do subcultures provide a sense of belonging for young people? What are some subcultures that exist at our school?",
+   "How can language or slang be used to show membership in a subculture? Can only members of that subculture use that language? Can you think of any examples of this?",
+   "How do clothing styles reflect subcultural identity? Can you give any examples of this?",
+   "Can you think of any new subcultures that have formed recently? What is the role of social media in forming these subcultures?",
+   "How can art, graffiti, or tattoos act as symbols of subcultural identity? Could you give me some examples of this?",
+   "To what extent is being part of a subculture positive or negative? Is it difficult to enter a new subculture or group?",
+   "How do films and media represent different subcultures? Can you think of any examples of this?",
+   "Sometimes subcultures become mainstream. Can you think of any examples of this?"]},
+  {name:"Language and identity", qs:[
+   "What language or languages do you speak? How do you think they shape your identity?",
+   "English is becoming more of a global language. What are the advantages and disadvantages of this?",
+   "How does your language change when you are with your family, friends, or teachers? Why do you think you change your language with different groups?",
+   "Can you think of any new slang words that you have started to use? Where did those words come from?",
+   "How does the English language get new slang words? Are there any new expressions that you enjoy using?",
+   "How do language policies in schools or governments affect identity? How is your government promoting certain languages?",
+   "How does body language or non-verbal communication connect to identity? Can you think of any examples?",
+   "How do accents affect the way people are perceived in society? Are some accents more valued than others? Why?",
+   "What is the role of technology or social media in language? What languages do you think are most commonly used on social media?",
+   "What do you think is lost when a language dies? Can you think of any languages that are in decline? Why do you think this is the case?"]}
+ ]},
+ {id:"experiences", name:"Experiences", blurb:"What shapes our lives", topics:[
+  {name:"Leisure activities", qs:[
+   "What are the leisure activities that you enjoy the most? Who do you do them with? Why do you like them?",
+   "What are some leisure activities that you would like to learn? What holds you back from trying new activities?",
+   "How does culture impact the leisure activities of a community? What are the popular leisure activities in your community? Why?",
+   "What are some popular leisure activities that you find interesting in the anglophone world? How are they similar or different from activities in your own culture?",
+   "How does social media shape popular leisure activities? Can you give a specific example?",
+   "How do hobbies and leisure activities differ across generations? Do your parents or grandparents enjoy different activities from you? Why do you think so?",
+   "How do leisure activities reflect social class differences? Are there some hobbies or activities that are too expensive for everyone to take part in?",
+   "Sometimes people will say they are bored. Why do you think this is? Do you think boredom can be healthy or harmful?",
+   "What is the role of hobbies or leisure activities on people’s well-being and mental health? How do your leisure activities affect your own mental health and well-being?",
+   "Are some hobbies or leisure activities harmful to health? Can you think of any examples of this?"]},
+  {name:"Holidays and travel", qs:[
+   "In your opinion, why is travel so popular?",
+   "Can you describe a trip that had a meaningful impact on you?",
+   "Have you ever experienced culture shock when you travelled or met someone from another culture? Can you describe what happened?",
+   "Where would you travel if you could go anywhere in the world? Why?",
+   "What is your opinion of overtourism? What can we do to be more sustainable travellers?",
+   "What do you think governments can do to combat overtourism? Can you think of any examples of this?",
+   "How does social media influence where people travel? Can you give a specific example of this?",
+   "When travelling, do you prefer to go with your friends, family, a large group, or alone? Why?",
+   "How does visiting a place change our perceptions of it? Does travel reinforce or break cultural stereotypes? Can you give an example of this?",
+   "Travel can be very expensive. To what extent do you think that travel is only for distinct social classes? How can people with less money still travel?",
+   "Have you ever been a tourist in your own city or country? What can we learn about our own culture from these experiences?"]},
+  {name:"Life stories", qs:[
+   "Can you describe a story from your own life that has shaped who you are?",
+   "What is the role of family when creating individual and family life stories?",
+   "How reliable is your memory when creating your life stories? Do you have any different memories from other family members who experienced the same event? Can you elaborate?",
+   "How does your culture share life stories? How does this compare or contrast with other cultures?",
+   "Which life stories are the most inspirational to you? Are they famous or personal? Which do you think is the most impactful?",
+   "How do celebrities use their life stories to inspire others? Can you give an example of this?",
+   "How has social media changed the way people share their life stories? What do you think about professional influencers? Are they helpful or harmful?",
+   "Do you think digital storytelling (videos, blogs, podcasts, TikTok, Instagram) is replacing traditional storytelling? What do you think will be the long-term effects of this?",
+   "If you could write your own future autobiography, what would you hope to include in your life story?",
+   "Why do you think some people’s life stories are universally loved? Can you describe any examples?"]},
+  {name:"Rites of passage", qs:[
+   "What are some rites of passage that are important in your culture?",
+   "How do the rites of passage in your culture compare with those in the anglophone world? Can you give any specific examples?",
+   "What is the role of the media in highlighting rites of passage? Can you think of any examples from TV or movies?",
+   "Can you think of any new rites of passage that didn’t exist in your parents’ generation?",
+   "How does social media influence the rites of passage that we find valuable? Can you give any specific examples?",
+   "What is the role of rites of passage in uniting a culture or community?",
+   "Can rites of passage ever be considered harmful? What makes you say that?",
+   "Can one culture ever impose its values on another culture’s rites of passage?",
+   "Do you think people are obligated to take part in a cultural rite of passage? What happens when they don’t?",
+   "Are some rites of passage, such as marriage, losing popularity? What are the societal implications of this?"]},
+  {name:"Customs and traditions", qs:[
+   "What are some of your favourite customs and traditions from your own culture?",
+   "Can you think of any customs and traditions from the anglophone world that are similar to your own customs and traditions?",
+   "Have you had the experience of another culture’s customs and traditions? Can you describe this experience?",
+   "Is there a particular custom or tradition from another culture that you would like to experience? Why?",
+   "Are there any traditions that are being lost in your country or family?",
+   "How do some customs and traditions change over time? What happens when we forget the original meaning or purpose of these customs or traditions?",
+   "To what extent can we place our own beliefs and values on another culture’s customs or traditions? Can you think of any examples of customs or traditions from other cultures that you disagree with?",
+   "What is the role of UNESCO in preserving some customs and traditions?",
+   "Some countries or governments will protect some customs or traditions. What is your opinion of this?",
+   "To what extent are customs and traditions good for the economy? How do you feel about this?"]},
+  {name:"Migrations", qs:[
+   "Have you or anyone in your family ever emigrated? What was their experience like?",
+   "What do you think is the difference between a migrant, an immigrant, and an expat?",
+   "Migration and immigration have become an important political issue in many countries. Why do you think some societies are more welcoming to immigrants than others?",
+   "Many animals are migratory. Do you think it is natural for humans to migrate?",
+   "Where would you like to immigrate to if you could? Why?",
+   "In some countries, students study abroad and don’t return to their home country. How do you feel about this?",
+   "How does social media influence our perception of migration?",
+   "Have you read a book or watched a movie that shaped your opinion on migration? Can you please elaborate on this?",
+   "How does migration change a society? What are the advantages and disadvantages of this?",
+   "To what extent do economic circumstances influence our opinion of migration?"]}
+ ]},
+ {id:"ingenuity", name:"Human ingenuity", blurb:"What we create", topics:[
+  {name:"Entertainment", qs:[
+   "What kinds of entertainment do you enjoy the most? Why?",
+   "How has your taste in entertainment changed over time?",
+   "Do you prefer live entertainment (like concerts or theatre) or digital entertainment (like streaming)? Why?",
+   "Can you have the same experience viewing a live event, such as a concert, on a screen versus attending it live? Why or why not?",
+   "Can you describe a memorable entertainment experience you have had?",
+   "As humans, do we need to be constantly entertained? Is boredom ever a good thing?",
+   "Do you think artificial intelligence can be creative in entertainment? Why or why not?",
+   "Can entertainment ever be harmful? In what ways?",
+   "Is entertainment always about fun, or can it also be educational?",
+   "How do you think entertainment will change in the future?"]},
+  {name:"Artistic expression", qs:[
+   "What are some forms of artistic expression that are popular in your country or culture? How do these compare or contrast with some in the anglophone world?",
+   "Can you describe an artwork that has had a strong effect on you?",
+   "How do you think artistic expression changes over time? What are some forms of artistic expression that were popular in the past that aren’t popular today? Why?",
+   "What do you think about graffiti as an artistic expression? Is this art or vandalism?",
+   "To what extent can AI-generated art be considered an artistic expression?",
+   "Can artistic expression help preserve traditions? How?",
+   "Do you think art should always have a message? Why or why not? Can you think of any art that you like just because you like it?",
+   "What is your opinion on modern art? Is this still art?",
+   "How is art a reflection of a culture?"]},
+  {name:"Communication and media", qs:[
+   "What form of media do you use most often, and why?",
+   "How do you usually communicate with your friends and family? Do you use different forms of communication for different generations?",
+   "Has face-to-face communication deteriorated with the use of social media? Is your generation more likely to communicate digitally or face-to-face? Why?",
+   "Online media is growing, giving us more choices than ever. What is the effect of having so many choices of media?",
+   "How do you feel when someone uses a phone during a face-to-face conversation? Does this bother you? Why or why not?",
+   "How many hours per day do you spend watching TV or streaming programmes? Has this changed over time?",
+   "Do you think people trust the media in your country? Why or why not?",
+   "Do you think “fake news” is a serious problem? Why?",
+   "Should governments regulate social media? Why or why not?",
+   "How do you think we will communicate in the future? How did your parents and grandparents communicate in the past?"]},
+  {name:"Technology", qs:[
+   "What piece of technology has had the most significant impact on your life?",
+   "What are the advantages and disadvantages of using technology in your education?",
+   "Many parents are now saying they want less technology in schools today. What is your response to this? Do you think students get distracted by devices in the classroom?",
+   "How has having a smartphone changed your life? At what age do you think children should be given a smartphone?",
+   "Did or do your parents limit your amount of screen time? Do you think parents should regulate the use of their children’s technology? Why or why not?",
+   "How can young people self-regulate their use of technology?",
+   "How can technology affect people’s health in positive or negative ways?",
+   "Some schools and countries are limiting the use of smartphones in schools. Do you think this is a good idea? Why or why not?",
+   "Nomophobia is the fear of being without your smartphone. Are you addicted to your smartphone, or do you know anyone who is addicted to their smartphone?",
+   "How do you think technology use will change in the future?",
+   "Is technology universal and global, or can it also be cultural?"]},
+  {name:"Scientific innovation", qs:[
+   "What are some of the most important scientific innovations in recent times? What makes them so significant?",
+   "What should the role of government be to promote scientific innovation? How does your government promote scientific innovation?",
+   "Do you think it is more important to have an education rich in science and math or in the arts? What is the value of a balanced education?",
+   "Which countries do you view as innovative? Why do you think some countries have more scientific innovations?",
+   "In the future, do you think scientific innovations will come from AI or from humans?",
+   "Why do you think some people don’t trust scientific innovation?",
+   "Does a scientific innovation need to make money in order to be useful? Why or why not?",
+   "Should all scientific innovation be praised, or should we monitor scientific progress ethically?",
+   "Should we allow genetically modified food? Why or why not?",
+   "Is science always reliable, or are there some flaws in innovation? Do you think self-driving cars will be beneficial in the future? Why or why not?"]}
+ ]},
+ {id:"social", name:"Social organization", blurb:"How we live together", topics:[
+  {name:"Social relationships", qs:[
+   "Which social relationships are the most important to you in your life?",
+   "Some cultures value independence and the individual, while other cultures value the collective group. What do you think your culture values and why?",
+   "Who is more influential in your life, your friends or your family, and why?",
+   "Are social relationships always beneficial? Can you think of any times where social relationships have a negative effect on people?",
+   "The former Surgeon General of the United States, Dr. Vivek Murthy, declared loneliness an epidemic. Do you think young people today are lonelier than they were in the past? Why or why not?",
+   "What is the effect technology has on our social relationships? Can you give an example?",
+   "How will our social relationships change in the future?",
+   "How is the definition of family changing in our society? How do we define family today?",
+   "Many people today are talking about how we define male and female roles in society. What is the effect of this on male and female relationships?",
+   "Is your current friend group mixed with males and females, or is it only one gender? What are the advantages and disadvantages of having friends of different genders?"]},
+  {name:"Community", qs:[
+   "How active are you in your local community? What are some things you do to take part in your local community?",
+   "How do you define community? Who is a part of your local community?",
+   "The IB requires students to complete CAS. What are some of the advantages and disadvantages of this?",
+   "How accepting is your community of new members, such as immigrants? What are some ways your community welcomes new members?",
+   "School is often a place where people feel a sense of community. What is the role of the community at your school? Who are the members of your school community?",
+   "What advice would you give someone who is new to a community to build social relationships?",
+   "Does everyone in a community need to be accepted? When, if ever, should some community members be excluded?",
+   "What is the role of technology in connecting community members? What are some apps or social media that promote community in your area?",
+   "Where does your local community gather? How does this compare to or differ from other cultures?",
+   "Does being a member of a community mean that you have to conform or agree to their beliefs? Why or why not?"]},
+  {name:"Social engagement", qs:[
+   "Are you involved in any clubs, groups, or organizations? What do you do there?",
+   "Can you describe an experience where you worked with others to help your community?",
+   "What motivates you to get involved in social activities?",
+   "What opportunities for social engagement exist in your school? Can you describe a recent social engagement you took part in at your school?",
+   "What skills can students gain from volunteering or community work? Which skills have you personally developed?",
+   "Do you think social engagement is more important locally or globally? Why?",
+   "Do you think everyone has a responsibility to participate in social engagement? What prevents some people from being actively engaged in their community?",
+   "What is the role of religious groups in promoting social engagement?",
+   "How important is social engagement for solving global problems? Which global issues can be solved with community engagement?",
+   "If you could design a project to improve your community, what would it be and why?"]},
+  {name:"Education", qs:[
+   "What do you enjoy most about your current school and why?",
+   "What would you like to change about your school and why?",
+   "Many people believe in the values of an IB education. How do you think an IB education will shape you personally?",
+   "Home schooling is becoming more popular in some countries, such as the United States. What do you think about homeschooling? Can a student still receive a quality education at home? What makes you say that?",
+   "Now there are some schools that are AI-driven. How will AI change the future of education?",
+   "What is the role of money in a quality education? Do you think students can still receive a good education in a school with low resources?",
+   "Does society have a responsibility to educate all of its citizens? What happens when there is educational inequity?",
+   "Do you think schools should only teach academics, or should they also teach social values such as tolerance?",
+   "Education is often political. What is the role of the government in your current education?",
+   "Many schools require students to wear a uniform. What is your opinion of a uniform in schools?"]},
+  {name:"The working world", qs:[
+   "What would you like to do in the future for your career?",
+   "What was the role of your family or culture in shaping your career goals?",
+   "Careers and jobs change with technology. Can you think of some careers that existed in the past that don’t exist today?",
+   "What will the careers and jobs of the future be?",
+   "When deciding on a career or job for your future, what is more important: the amount of money you will make or the enjoyment you will gain from the job?",
+   "Do you think employers have a responsibility to hire a diverse workforce? Why or why not?",
+   "Clothing plays a crucial role in the professional world. To what extent can an employer dictate what an employee can wear? Does it depend on the job?",
+   "What would you do if you loved your job, but didn’t like your boss? How would you handle it?",
+   "What are some of the most popular global cities for young people in the working world? Where would you like to live and work in the future?",
+   "Many companies require employees to work in the office instead of at home. Do you think workers can be effective working from home? Why or why not?"]},
+  {name:"Law and order", qs:[
+   "Police brutality is an issue in some countries today. How does your local community view the police?",
+   "Do you think that everyone can receive a fair trial today in your country? What is the role of economic power in justice?",
+   "Would you ever consider a career in law enforcement or as a lawyer or judge? Why or why not?",
+   "Many television shows focus on the police and the court system. Can you give any specific examples of TV shows of this genre? Do you like them? Why or why not?",
+   "What is the role of the media in how the public perceives the police and courts?",
+   "True crime is a popular genre. Do you like true crime programmes? Why or why not?",
+   "Why do you think true crime is so popular today?",
+   "When is it OK for a country to engage in war? Can you think of any specific examples?",
+   "Should a police force reflect the diversity of its community? Why or why not?",
+   "Laws are different in different countries. Can you think of any specific examples of laws in other countries with which you disagree?",
+   "How do you feel about capital punishment? Can other countries judge the laws of another country to be unjust?"]}
+ ]},
+ {id:"planet", name:"Sharing the planet", blurb:"Our world and its challenges", topics:[
+  {name:"The environment", qs:[
+   "What steps do you take to protect the environment on a daily basis?",
+   "Do you think small steps have a big impact on the environment, or should governments play a more active role in protecting the environment?",
+   "What is your current government’s role in protecting the environment? Do you agree or disagree with their stance?",
+   "What are the biggest issues in the environment that you think need the most attention? Why?",
+   "How effective is the recycling programme in your local community?",
+   "Do you think rich countries have a greater responsibility for protecting the environment? Why or why not?",
+   "Can you think of any celebrities who promote protecting the environment? Do you think celebrities have a responsibility to promote environmentally friendly issues?",
+   "What are some of the greatest causes of pollution today? How will technology help solve those problems?",
+   "Can renewable energy replace fossil fuels completely? Why or why not?",
+   "If you could start one project to protect the environment, what would it be and why?"]},
+  {name:"Human rights", qs:[
+   "What are some of the most pressing issues with human rights today?",
+   "Are there any human rights issues that are given less attention? Why?",
+   "What role does the media have to highlight human rights issues in an equal manner?",
+   "Do you think the United Nations is effective in combating human rights inequalities? Why or why not?",
+   "Do you think animals also deserve global animal rights? Why or why not?",
+   "Have you ever seen or experienced a situation where human rights were respected or violated?",
+   "How does your school promote respect for human rights?",
+   "Do you think freedom of expression is fully respected where you live?",
+   "Do you think the internet has made it easier or harder to defend human rights? How so?",
+   "How do films, books, or music help raise awareness of human rights? Can you give an example?",
+   "If you could defend one human right for everyone in the world, which one would it be and why?"]},
+  {name:"Peace and conflict", qs:[
+   "What are some of the most important global issues with peace and conflict today?",
+   "Do you feel safe in your community? Why or why not?",
+   "The United Nations hosts an International Day of Peace each year. Do you think these initiatives are effective in promoting peace?",
+   "People often try to avoid the news because they find it depressing. How can we stay informed and take action to contribute to peace and conflict resolution in the world?",
+   "What is the role of social media in promoting awareness of peace and conflict in the world?",
+   "Do you think technology creates more peace or more conflict? Why?",
+   "Do you think peace is possible on a global scale? Why or why not?",
+   "Should powerful countries intervene in the conflicts of other nations? Can you think of some examples of this in current events today?",
+   "Some cultures are expressive with emotions, while others are more reserved. How does your culture deal with peace and conflict?",
+   "If you could design a project to promote peace, what would it be and why?"]},
+  {name:"Equality", qs:[
+   "Do you personally feel like you are respected as an equal in your society? Why or why not?",
+   "Have you ever experienced or witnessed inequality in your daily life?",
+   "What forms of inequality exist most in your society? (race, gender, religion, economic status, etc.)",
+   "Do you think men and women have equal opportunities in your community? Why or why not?",
+   "Do you think young people today care more about equality than past generations? Why?",
+   "Do you think wealth inequality is a significant issue in your community? What makes you say that?",
+   "Which forms of inequality are improving and which forms are getting worse? Why do you think this is the case?",
+   "Does technology and social media help inequality or make it worse?",
+   "Who is most responsible for promoting equality: governments, communities, or individuals?",
+   "What will equality look like in 50 years, in your opinion? Is discrimination getting better or worse?",
+   "If you could change one thing to make the world more equal, what would it be and why?"]},
+  {name:"Globalization", qs:[
+   "Can you think of a product or service you use that comes from another country?",
+   "Do you enjoy cultural products (food, music, films) from other countries? Why? Can you give an example?",
+   "How does globalization affect your education or career opportunities?",
+   "What role do local businesses play in a globalized economy? How does globalization help or hurt small businesses?",
+   "Do you think it is better for a country to be more isolationist or globalized for its economy? Why?",
+   "Do you think globalization is good or bad for the environment? Why?",
+   "Can globalization help reduce inequality, or does it make it worse?",
+   "Who benefits most from globalization: big companies, governments, or ordinary people?",
+   "Do you think globalization threatens national identity? Why or why not?",
+   "The UK left the European Union, and the United States is using tariffs. How do you think globalization will change in the future?"]},
+  {name:"Ethics", qs:[
+   "Have you ever had to make a difficult ethical decision? What happened?",
+   "Who is the most ethical person you know? What makes them ethical?",
+   "Do you feel like you are an ethical person? Why or why not?",
+   "How has technology complicated our sense of ethics?",
+   "Are people only ethical when they feel someone is watching them?",
+   "Is cheating and academic integrity an issue at your school? Why or why not?",
+   "Do you think ethics means the same thing in every culture? Why or why not?",
+   "How do religion or philosophy influence ethics in your society?",
+   "Do you think it is possible to have “universal ethics”? Why or why not?",
+   "What is the role of ethics in the sciences or human sciences? Can you think of any examples where ethics were not followed? What were the consequences?"]},
+  {name:"Urban and rural environment", qs:[
+   "In the future, would you prefer to live in a big city or in the countryside? Why?",
+   "Do you think governments have a responsibility to help small towns economically, or should funding go to the larger cities that have more people?",
+   "What are some of the challenges of living in a big city?",
+   "What are some of the challenges of living in the country or small towns?",
+   "Where do you think people are healthier and happier: in urban or rural environments?",
+   "Can you think of a book, movie, or TV show that takes place in a small town? What is it you like about that setting?",
+   "Can you think of a book, movie, or TV show that takes place in a big city? What is it you like about that setting?",
+   "In the future, do you think more people will live in big cities or in small towns? Why?",
+   "Do you think some cultures value small-town life more than others? Why?",
+   "How do rural environments keep cultural traditions alive?",
+   "How do urban environments promote diversity?",
+   "If you could live anywhere in the world, where would you live and why?"]}
+ ]}
+];
+
+/* ===================== Server bridge ===================== */
+/* This page runs on its own (outside Apps Script) so the microphone works.
+   It is opened from the school launcher tab (Apps Script), which signs the student in and relays
+   an allow-listed set of calls to the server. No keys or student data are stored in this page. */
+const LAUNCHER_ORIGIN = /^https:\/\/n-[a-z0-9-]+-script\.googleusercontent\.com$/;
+let relay = null, relayOrigin = null, rpcSeq = 0;
+const pending = new Map();
+function launcherUrl(){ try { return localStorage.getItem("io-launcher") || ""; } catch(e){ return ""; } }
+function showBridgeLost(){
+  $("#bridgeLost").hidden = false;
+  const u = launcherUrl(); if (u){ $("#bridgeLink").href = u; $("#bridgeLink").hidden = false; }
+}
+window.addEventListener("message", e => {
+  if (!window.opener || e.source !== window.opener) return;
+  if (!(LAUNCHER_ORIGIN.test(e.origin) || e.origin === "null")) return;
+  const d = e.data || {};
+  if (d.type === "io-hello"){
+    relay = window.opener; relayOrigin = e.origin;
+    if (d.launcherUrl){ try { localStorage.setItem("io-launcher", d.launcherUrl); } catch(err){} }
+    $("#bridgeLost").hidden = true;
+    connectWaiters.splice(0).forEach(f => f());
+  } else if (d.type === "io-result" && pending.has(d.id)){
+    const p = pending.get(d.id); pending.delete(d.id); clearTimeout(p.timer);
+    d.ok ? p.resolve(d.result) : p.reject(new Error(d.error || "UNKNOWN"));
+  }
+});
+const connectWaiters = [];
+function connectRelay(){
+  return new Promise((resolve, reject) => {
+    if (!window.opener){ reject(new Error("NO_RELAY")); return; }
+    connectWaiters.push(resolve);
+    let tries = 0;
+    (function ping(){
+      if (relay) return;
+      try { window.opener.postMessage({type:"io-ready"}, "*"); } catch(err){}
+      if (++tries > 24){ reject(new Error("NO_RELAY")); return; }
+      setTimeout(ping, 500);
+    })();
+  });
+}
+const run = (fn, ...args) => new Promise((resolve, reject) => {
+  if (!relay || relay.closed){ showBridgeLost(); reject(new Error("NO_RELAY")); return; }
+  const id = ++rpcSeq;
+  const timer = setTimeout(() => {
+    pending.delete(id);
+    const gone = !relay || relay.closed; if (gone) showBridgeLost();
+    reject(new Error(gone ? "NO_RELAY" : "TIMEOUT"));
+  }, 150000);
+  pending.set(id, {resolve, reject, timer});
+  relay.postMessage({type:"io-call", id, fn, args}, relayOrigin === "null" ? "*" : relayOrigin);
+});
+setInterval(() => { if (relay && relay.closed) showBridgeLost(); }, 4000);
+const errCode = e => {
+  const m = String((e && e.message) || e || "");
+  return ["NO_USER","NOT_SCHOOL","RATE_LIMIT","AI_BUSY","AI_FORMAT","AI_ERROR","NO_API_KEY","NOT_TEACHER","BAD_REQUEST","NO_RELAY","TIMEOUT"].find(c => m.includes(c)) || "UNKNOWN";
+};
+const ERR_TEXT = {
+  NO_USER:"Sign in with your school Google account, then open this page again.",
+  NOT_SCHOOL:"This app only works with a school Google account. Switch accounts and open the page again.",
+  RATE_LIMIT:"You’ve practised a lot today. Try again in a few hours.",
+  AI_BUSY:"Ms. Cho is busy right now. Wait a minute and try again.",
+  AI_FORMAT:"The feedback came back in the wrong format. Try again.",
+  NO_API_KEY:"The app isn’t set up yet. Ask your teacher to add the API key.",
+  NO_RELAY:"Open the practice room from your school link (the IO practice link your teacher shared), and keep that first tab open while you practise.",
+  TIMEOUT:"Ms. Cho is taking too long to answer. Check your internet connection and try again.",
+  UNKNOWN:"Something went wrong. Try again."
+};
+
+/* ===================== Helpers & state ===================== */
+const $ = s => document.querySelector(s);
+const el = (tag, props = {}, kids = []) => { const n = document.createElement(tag); Object.assign(n, props); for (const k of [].concat(kids)) n.append(k); return n; };
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const fmt = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+const words = t => (t.trim().match(/\S+/g) || []).length;
+const dateStr = iso => { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleDateString("en-GB", {day:"numeric", month:"short", year:"numeric"}); };
+
+document.querySelectorAll("[data-npc]").forEach(n => n.append($("#npcTpl").content.cloneNode(true)));
+function npcState(state){ document.querySelectorAll("[data-npc]").forEach(n => { n.classList.remove("talking","listening","thinking"); if (state) n.classList.add(state); }); }
+
+const S = { level:"SL", themeId:null, topicName:null, fbLang:"en", voiceOn:true, turns:[], used:new Set(), cur:null,
+  clockMs:0, clockRun:false, clockLast:0, typing:false, busy:false, phase:"setup", history:[], rubric:null, teacher:false, fbData:null };
+const newAnswer = () => ({ text:"", partial:"", speakMs:0, listenFrom:0, repeats:0, rephrases:0, typed:false });
+const theme = () => BANK.find(t => t.id === S.themeId);
+const topic = () => theme()?.topics.find(t => t.name === S.topicName);
+const answers = () => S.turns.filter(t => t.role === "student");
+const elapsed = () => (S.clockMs + (S.clockRun ? Date.now() - S.clockLast : 0)) / 1000;
+function clockGo(){ if (!S.clockRun){ S.clockRun = true; S.clockLast = Date.now(); } }
+function clockPause(){ if (S.clockRun){ S.clockMs += Date.now() - S.clockLast; S.clockRun = false; } }
+
+const VIEWS = ["boot","setup","interview","feedback","progress","teacher"];
+function show(id){
+  VIEWS.forEach(v => $("#" + v).hidden = v !== id);
+  $("#aiFoot").hidden = id !== "feedback";
+  document.querySelectorAll("#nav [data-view]").forEach(b => b.setAttribute("aria-current", b.dataset.view === id || (id !== "progress" && id !== "teacher" && b.dataset.view === "setup") ? "page" : "false"));
+  window.scrollTo({top:0});
+}
+
+/* ===================== Boot ===================== */
+connectRelay().then(() => run("bootstrap")).then(b => {
+  S.history = b.history || []; S.rubric = b.rubric; S.teacher = b.teacher;
+  $("#nav").hidden = false; $("#navTeacher").hidden = !b.teacher;
+  if (!b.configured){ $("#setupNotice").hidden = false; $("#setupNotice").textContent = ERR_TEXT.NO_API_KEY; }
+  renderThemes(); renderLastTime(); show("setup");
+  if (!b.noticeAccepted) openNotice();
+}).catch(e => {
+  $("#bootErr").textContent = ERR_TEXT[errCode(e)] || ERR_TEXT.UNKNOWN; $("#bootErr").hidden = false;
+  if (errCode(e) === "NO_RELAY" && launcherUrl()){ const a = el("a", {href:launcherUrl(), textContent:"Open the school link"}); $("#bootErr").append(document.createElement("br"), a); }
+  document.querySelector("#boot .loading").hidden = true;
+});
+function openNotice(){ $("#noticeModal").hidden = false; $("#noticeOk").focus(); }
+$("#noticeOk").addEventListener("click", () => { $("#noticeModal").hidden = true; run("acceptNotice").catch(() => {}); });
+
+document.querySelectorAll("#nav [data-view]").forEach(b => b.addEventListener("click", () => {
+  if (S.phase === "talk" && !confirm("Leave this practice? Your answers so far won’t be saved.")) return;
+  if (S.phase === "talk") abandonInterview();
+  const v = b.dataset.view;
+  if (v === "progress") renderProgress();
+  if (v === "teacher") loadTeacher();
+  if (v === "setup") renderLastTime();
+  show(v);
+}));
+
+/* ===================== Setup ===================== */
+function renderThemes(){
+  const box = $("#themeList"); box.textContent = "";
+  BANK.forEach(t => {
+    const inp = el("input", {type:"radio", name:"theme", value:t.id});
+    inp.addEventListener("change", () => { S.themeId = t.id; S.topicName = null; renderTopics(); syncStart(); });
+    box.append(el("label", {className:"opt"}, [inp, el("span", {className:"face"}, [el("b", {textContent:t.name}), el("small", {textContent:t.blurb + ", " + t.topics.length + " topics"})])]));
+  });
+}
+function renderTopics(){
+  const box = $("#topicList"); box.textContent = "";
+  $("#topicGroup").hidden = !theme();
+  if (!theme()) return;
+  theme().topics.forEach(tp => {
+    const inp = el("input", {type:"radio", name:"topic", value:tp.name, checked: tp.name === S.topicName});
+    inp.addEventListener("change", () => { S.topicName = tp.name; syncStart(); });
+    box.append(el("label", {className:"chip"}, [inp, el("span", {textContent:tp.name})]));
+  });
+}
+function syncStart(){ $("#startBtn").disabled = !topic(); }
+function renderLastTime(){
+  const box = $("#lastTime"); box.textContent = "";
+  const last = S.history[S.history.length - 1];
+  if (!last){ box.hidden = true; return; }
+  box.hidden = false;
+  box.append(el("b", {textContent:`Last time (${dateStr(last.date)}, ${last.topic}), I asked you to work on:`}));
+  const items = (last.improve || []).slice(0, 3);
+  if (items.length) box.append(el("ul", {}, items.map(x => el("li", {textContent:String(x)}))));
+  else box.append(el("p", {textContent:(last.tags || []).join(", ") || "Keep developing your answers with reasons and examples.", style:"margin:4px 0 0"}));
+}
+document.querySelectorAll('input[name="level"]').forEach(i => i.addEventListener("change", () => S.level = i.value));
+document.querySelectorAll('input[name="fblang"]').forEach(i => i.addEventListener("change", () => S.fbLang = i.value));
+$("#randomBtn").addEventListener("click", () => {
+  const t = pick(BANK); S.themeId = t.id; S.topicName = pick(t.topics).name;
+  document.querySelector(`input[name="theme"][value="${t.id}"]`).checked = true;
+  renderTopics(); syncStart();
+  $("#topicList").scrollIntoView({behavior:"smooth", block:"center"});
+});
+$("#voiceToggle").addEventListener("click", () => {
+  S.voiceOn = !S.voiceOn;
+  $("#voiceToggle").setAttribute("aria-pressed", String(S.voiceOn));
+  $("#voiceToggle").textContent = "Voice: " + (S.voiceOn ? "on" : "off");
+  if (!S.voiceOn) stopVoice();
+});
+$("#startBtn").addEventListener("click", startInterview);
+
+/* ===================== Voice (browser speech synthesis) ===================== */
+let enVoice = null, talkTimer = null, voiceList = [], speakToken = 0;
+const VOICE_KEY = "io-voice";
+// Higher score = more natural. Neural voices (Edge "Natural", Apple "Premium/Enhanced", Google) first; old robotic voices last.
+function voiceScore(v){
+  const n = v.name; let s = 0;
+  if (/Natural|Neural|Online/i.test(n)) s += 50;
+  if (/Premium|Enhanced|Siri/i.test(n)) s += 40;
+  if (/Google/i.test(n)) s += 30;
+  if (/Ava|Emma|Sonia|Libby|Jenny|Aria|Natasha|Clara|Michelle|Serena|Kate|Moira|Karen|Tessa/i.test(n)) s += 8;
+  if (/[-_](GB|US)$/i.test(v.lang)) s += 4;
+  if (/Zira|David|Mark|Hazel|Susan|George|eSpeak|Fred|Albert|Bad News|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Junior|Ralph|Kathy|Princess|Grandma|Grandpa|Rocko|Shelley|Sandy|Eddy|Flo|Reed/i.test(n)) s -= 40;
+  return s;
+}
+function loadVoices(){
+  if (!("speechSynthesis" in window)) return;
+  voiceList = speechSynthesis.getVoices().filter(v => /^en[-_]/i.test(v.lang)).sort((a, b) => voiceScore(b) - voiceScore(a));
+  let saved = null; try { saved = localStorage.getItem(VOICE_KEY); } catch(e){}
+  enVoice = voiceList.find(v => v.name === saved) || voiceList[0] || null;
+  renderVoiceSelect();
+}
+function renderVoiceSelect(){
+  const sel = $("#voiceSelect"); if (!sel) return;
+  sel.textContent = "";
+  if (!voiceList.length){ sel.append(el("option", {textContent:"Device default voice"})); sel.disabled = true; }
+  else {
+    sel.disabled = false;
+    voiceList.forEach(v => sel.append(el("option", {value:v.name, selected: !!enVoice && v.name === enVoice.name,
+      textContent: v.name.replace(/^Microsoft\s+/, "").replace(/\s+-\s+English.*$/, "").replace(/\s*Online\s*\(Natural\)/, " (natural)") + " · " + v.lang + (voiceScore(v) >= 40 ? " ★" : "")})));
+  }
+  const natural = voiceList.some(v => voiceScore(v) >= 45);
+  $("#voiceTip").textContent = natural
+    ? "★ marks the most natural voices on this device. Your choice is remembered on this device."
+    : "This device only has basic voices. For a far more natural voice, open this page in Microsoft Edge on Windows. On a phone, download an enhanced English voice in your device’s speech settings.";
+}
+$("#voiceSelect").addEventListener("change", e => {
+  enVoice = voiceList.find(v => v.name === e.target.value) || enVoice;
+  try { localStorage.setItem(VOICE_KEY, enVoice ? enVoice.name : ""); } catch(err){}
+  speak("Hi, I’m Ms. Cho. Shall we begin?");
+});
+$("#voiceTest").addEventListener("click", () => speak("Hi, I’m Ms. Cho. Let’s practise the general discussion together. Take your time, and tell me what you think."));
+if ("speechSynthesis" in window){ loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+else { $("#voiceSelect").disabled = true; $("#voiceTest").disabled = true; $("#voiceTip").textContent = "This browser can’t read questions aloud."; }
+
+// Speak sentence by sentence: more natural pauses, and avoids Chrome cutting off long speech after ~15 seconds.
+function speak(text, lang){
+  stopVoice();
+  if (!text) return;
+  if (!S.voiceOn || !("speechSynthesis" in window) || recActive){ fakeTalk(text); return; }
+  const parts = (text.match(/[^.!?…]+[.!?…]*["”’)]*\s*/g) || [text]).map(x => x.trim()).filter(Boolean);
+  const token = ++speakToken;
+  const koVoice = lang === "ko" ? speechSynthesis.getVoices().filter(v => /^ko/i.test(v.lang)).sort((a, b) => voiceScore(b) - voiceScore(a))[0] || null : null;
+  parts.forEach((part, i) => {
+    const u = new SpeechSynthesisUtterance(part);
+    if (lang === "ko"){ u.lang = "ko-KR"; u.voice = koVoice; }
+    else { u.voice = enVoice; u.lang = enVoice ? enVoice.lang : "en-GB"; u.rate = S.level === "SL" ? 0.95 : 1; }
+    u.pitch = 1;
+    if (i === 0) u.onstart = () => { if (token === speakToken) npcState("talking"); };
+    if (i === parts.length - 1) u.onend = u.onerror = () => { if (token === speakToken && !recActive) npcState(null); };
+    speechSynthesis.speak(u);
+  });
+}
+function fakeTalk(text){
+  npcState("talking"); clearTimeout(talkTimer);
+  talkTimer = setTimeout(() => { if (!recActive) npcState(null); }, Math.min(6000, 600 + text.length * 35));
+}
+function stopVoice(){ speakToken++; clearTimeout(talkTimer); if ("speechSynthesis" in window) speechSynthesis.cancel(); }
+
+/* ===================== Speech recognition (Chrome / Edge) ===================== */
+/* This page is top-level (not inside the Apps Script iframe), so the browser’s speech recognition can use the microphone.
+   Browsers without it (e.g. Firefox) fall back to the device’s own voice typing. */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+let rec = null, recActive = false, stopResolvers = [];
+function micUi(on){
+  const mic = $("#micBtn");
+  mic.classList.toggle("on", on);
+  mic.setAttribute("aria-label", on ? "Stop speaking" : "Start speaking");
+  $("#micLabel").textContent = on ? "I’m listening. Press again when you pause."
+    : (S.cur && S.cur.text ? "Press the microphone to keep talking, or finish your answer" : "Press the microphone and answer out loud");
+  npcState(on ? "listening" : null);
+}
+function startRec(){
+  if (!SR || recActive || !S.cur) return;
+  stopVoice();
+  rec = new SR();
+  rec.lang = "en-US"; rec.continuous = true; rec.interimResults = true;
+  rec.onresult = e => {
+    if (!S.cur) return;
+    let interim = "";
+    for (let i = e.resultIndex; i < e.results.length; i++){
+      const r = e.results[i], txt = r[0].transcript;
+      if (r.isFinal){ const clean = txt.trim(); if (clean) S.cur.text += (S.cur.text ? " " : "") + clean; }
+      else interim += txt;
+    }
+    S.cur.partial = interim.trim(); renderTranscript();
+  };
+  rec.onerror = e => {
+    if (e.error === "no-speech" || e.error === "aborted") return;
+    recActive = false;
+    const m = {"not-allowed":"The microphone is blocked. Click the camera/microphone icon in the address bar, allow the microphone, then try again. You can also type your answer.",
+      "service-not-allowed":"The microphone is blocked. Allow it in the browser settings, or type your answer.",
+      "audio-capture":"No microphone was found. Check that one is connected, or type your answer.",
+      "network":"Speech recognition needs an internet connection. Check your connection and try again."}[e.error] || "The microphone stopped. Try again, or type your answer.";
+    showAnswerErr(m);
+  };
+  rec.onend = () => {
+    if (recActive){ try { rec.start(); return; } catch(err){ recActive = false; } }
+    if (S.cur && S.cur.listenFrom){ S.cur.speakMs += Date.now() - S.cur.listenFrom; S.cur.listenFrom = 0; }
+    S.cur && (S.cur.partial = ""); renderTranscript(); micUi(false);
+    stopResolvers.splice(0).forEach(r => r());
+  };
+  try { rec.start(); recActive = true; S.cur.listenFrom = Date.now(); micUi(true); }
+  catch(err){ recActive = false; showAnswerErr("The microphone couldn’t start. Try again, or type your answer."); }
+}
+function stopRec(){
+  return new Promise(resolve => {
+    if (!rec || !recActive){ resolve(); return; }
+    recActive = false; stopResolvers.push(resolve);
+    try { rec.stop(); } catch(err){ resolve(); }
+    setTimeout(resolve, 2000);
+  });
+}
+$("#micBtn").addEventListener("click", () => {
+  hideAnswerErr();
+  if (!SR){ showAnswerErr("Voice input works in Chrome or Edge on a computer. Type your answer for now."); return; }
+  if (recActive) stopRec(); else startRec();
+});
+
+/* ===================== Answer input ===================== */
+function refreshInputMode(){
+  const voice = !!SR && !S.typing;
+  $("#transcript").hidden = !voice; $("#typed").hidden = voice;
+  $("#micBtn").disabled = !SR; $("#micBtn").hidden = !SR; $("#dictateHelp").hidden = !!SR;
+  $("#typed").placeholder = SR ? "Type your answer here." : "Click here, turn on voice typing, then answer out loud.";
+  $("#typeToggle").textContent = S.typing ? "Speak instead" : "Type instead";
+  $("#typeToggle").hidden = !SR;
+  if (!SR) $("#micLabel").textContent = "Your turn to answer";
+}
+$("#typeToggle").addEventListener("click", async () => {
+  await stopRec();
+  S.typing = !S.typing;
+  if (S.typing) $("#typed").value = S.cur.text; else { S.cur.text = $("#typed").value; renderTranscript(); }
+  refreshInputMode();
+});
+$("#typed").addEventListener("input", () => {
+  S.cur.text = $("#typed").value;
+  if (SR) S.cur.typed = true;
+  else if (!S.cur.listenFrom && S.cur.text.trim()) S.cur.listenFrom = Date.now();
+});
+function renderTranscript(){
+  const t = $("#transcript"); t.textContent = "";
+  if (!S.cur) return;
+  if (S.cur.text) t.append(document.createTextNode(S.cur.text));
+  if (S.cur.partial) t.append(el("span", {className:"partial", textContent:(S.cur.text ? " " : "") + S.cur.partial}));
+  t.scrollTop = t.scrollHeight;
+}
+$("#clearBtn").addEventListener("click", async () => {
+  await stopRec();
+  const keep = {repeats:S.cur.repeats, rephrases:S.cur.rephrases};
+  S.cur = Object.assign(newAnswer(), keep);
+  $("#typed").value = ""; renderTranscript(); micUi(false);
+});
+function showAnswerErr(m){ const e = $("#answerErr"); e.textContent = m; e.hidden = false; }
+function hideAnswerErr(){ $("#answerErr").hidden = true; }
+
+/* ===================== Interview flow ===================== */
+const MIN_Q = 3, MAX_Q = 4;
+let tick = null;
+function startInterview(){
+  S.phase = "talk"; S.turns = []; S.used = new Set(); S.clockMs = 0; S.clockRun = false; S.typing = false; S.fbData = null;
+  $("#ctxLevel").textContent = S.level;
+  $("#ctxTopic").textContent = theme().name + ": " + S.topicName;
+  $("#logList").textContent = ""; $("#logBox").hidden = true; $("#endBtn").hidden = true; $("#supportBox").hidden = true;
+  show("interview"); refreshInputMode();
+  const q = pick(topic().qs); S.used.add(q);
+  examinerSays(`Let’s move on to the general discussion. I’d like to talk with you about ${S.topicName.toLowerCase()}.`, q);
+  clockGo(); clearInterval(tick); tick = setInterval(renderClock, 250);
+}
+function abandonInterview(){ S.phase = "setup"; stopRec(); stopVoice(); clockPause(); clearInterval(tick); npcState(null); }
+function examinerSays(ack, q){
+  S.turns.push({role:"examiner", ack, q});
+  $("#ackText").textContent = ack; $("#ackText").hidden = !ack;
+  $("#qText").textContent = q; $("#altText").hidden = true;
+  S.cur = newAnswer(); $("#typed").value = ""; renderTranscript(); hideAnswerErr();
+  setAnswering(true); renderSteps();
+  if (!SR) setTimeout(() => $("#typed").focus({preventScroll:true}), 50);
+  speak((ack ? ack + " " : "") + q);
+}
+function renderSteps(){
+  const box = $("#steps"); box.textContent = "";
+  const asked = S.turns.filter(t => t.role === "examiner").length, total = Math.max(MIN_Q, asked);
+  for (let i = 1; i <= total; i++) box.append(el("i", {className: i < asked ? "done" : i === asked ? "now" : ""}));
+  box.setAttribute("aria-label", `Question ${asked} of about ${total}`);
+}
+function renderClock(){
+  const e = elapsed();
+  $("#clockText").textContent = fmt(e);
+  $("#clockFill").style.width = Math.min(100, e / 360 * 100) + "%";
+  if (S.cur) $("#ansTime").textContent = fmt((S.cur.speakMs + (S.cur.listenFrom ? Date.now() - S.cur.listenFrom : 0)) / 1000);
+}
+function setAnswering(on){
+  ["#micBtn","#doneBtn","#clearBtn","#typeToggle","#repeatBtn","#rephraseBtn"].forEach(s => $(s).disabled = !on);
+  $("#typed").disabled = !on;
+  $("#answerBox").style.opacity = on ? 1 : .6;
+  if (on) refreshInputMode();
+}
+function addLog(role, text){
+  $("#logBox").hidden = false;
+  $("#logList").append(el("div", {className:"logline" + (role === "student" ? " st" : "")}, [
+    el("div", {className:"r", textContent: role === "student" ? "You" : "Ms. Cho"}), el("div", {textContent:text})]));
+}
+$("#repeatBtn").addEventListener("click", () => {
+  S.cur.repeats++;
+  const last = S.turns.filter(t => t.role === "examiner").pop();
+  speak(last.alt || last.q);
+  $("#qText").animate?.([{opacity:.3},{opacity:1}], {duration:500});
+});
+$("#rephraseBtn").addEventListener("click", async () => {
+  const last = S.turns.filter(t => t.role === "examiner").pop();
+  S.cur.rephrases++;
+  $("#rephraseBtn").disabled = true; npcState("thinking");
+  try {
+    const r = await run("aiRephrase", {level:S.level, question:last.q});
+    if (r && r.question){
+      last.alt = r.question;
+      const box = $("#altText"); box.textContent = "";
+      box.append(el("b", {textContent:"In other words: "}), document.createTextNode(r.question));
+      box.hidden = false; speak(r.question);
+    } else npcState(null);
+  } catch(e){ npcState(null); showAnswerErr(errCode(e) === "RATE_LIMIT" ? ERR_TEXT.RATE_LIMIT : "I couldn’t rephrase that just now. Try answering the part you understood."); }
+  finally { $("#rephraseBtn").disabled = false; }
+});
+$("#doneBtn").addEventListener("click", () => finishAnswer(false));
+$("#endBtn").addEventListener("click", async () => {
+  if (S.cur && (S.cur.text.trim() || (S.typing && $("#typed").value.trim()))){ await finishAnswer(true); return; }
+  endDiscussion();
+});
+
+async function finishAnswer(forceEnd){
+  if (S.busy) return;
+  await stopRec();
+  if (S.typing || !SR) S.cur.text = $("#typed").value;
+  if (!SR && S.cur.listenFrom){ S.cur.speakMs += Date.now() - S.cur.listenFrom; S.cur.listenFrom = 0; }
+  const text = S.cur.text.trim();
+  if (!text){ showAnswerErr(SR ? "I didn’t catch an answer yet. Press the microphone and speak, then finish your answer." : "I didn’t catch an answer yet. Turn on voice typing and answer out loud, then finish your answer."); return; }
+  stopVoice();
+  S.turns.push({role:"student", text, speakSec:Math.round(S.cur.speakMs / 1000), words:words(text),
+    repeats:S.cur.repeats, rephrases:S.cur.rephrases, typed: SR ? (S.typing || S.cur.typed) : false});
+  const lastQ = S.turns.filter(t => t.role === "examiner").pop();
+  addLog("examiner", (lastQ.ack ? lastQ.ack + " " : "") + lastQ.q);
+  addLog("student", text);
+  S.cur = null; setAnswering(false); $("#endBtn").hidden = false;
+  const n = answers().length, e = elapsed();
+  if (forceEnd || n >= MAX_Q || e > 390 || (n >= MIN_Q && e >= 270)){ endDiscussion(); return; }
+  await nextQuestion(n + 1, n >= MIN_Q);
+}
+async function nextQuestion(num, isLast){
+  S.busy = true; clockPause(); npcState("thinking");
+  $("#ackText").hidden = true; $("#altText").hidden = true;
+  $("#qText").textContent = "Hmm, let me think about what you said…";
+  let ack = "", q = "";
+  try {
+    const r = await run("aiFollowUp", {level:S.level, theme:theme().name, topic:S.topicName, num, turns:S.turns});
+    ack = (r && r.ack) || ""; q = (r && r.question) || "";
+    if (r && r.concern) $("#supportBox").hidden = false;
+  } catch(e){ if (errCode(e) === "RATE_LIMIT") showAnswerErr(ERR_TEXT.RATE_LIMIT); }
+  if (!q){
+    const left = topic().qs.filter(x => !S.used.has(x));
+    q = pick(left.length ? left : topic().qs);
+    ack = pick(["I see.","Thank you.","That’s interesting.","OK, thank you for that."]);
+  }
+  S.used.add(q);
+  if (isLast) ack = (ack ? ack + " " : "") + "One last question.";
+  S.busy = false;
+  if (S.phase !== "talk") return;
+  npcState(null); clockGo(); examinerSays(ack, q);
+}
+
+/* ===================== Feedback ===================== */
+function endDiscussion(){
+  S.phase = "done"; S.busy = false;
+  stopRec(); clockPause(); clearInterval(tick); stopVoice();
+  show("feedback");
+  $("#fbOverall").textContent = "Thank you, that’s the end of our discussion. Let me look back over what you said and compare it with your earlier practice.";
+  ["#fbBody","#fbErr","#fbRetryRow","#fbSupport"].forEach(s => $(s).hidden = true);
+  renderTranscriptFb();
+  if (!answers().length){
+    $("#fbLoading").hidden = true;
+    $("#fbOverall").textContent = "We ended before you answered a question, so there’s nothing to give feedback on yet. Try again whenever you’re ready.";
+    return;
+  }
+  runFeedback();
+}
+function renderTranscriptFb(){
+  const box = $("#fbTranscript"); box.textContent = "";
+  S.turns.forEach(t => box.append(el("div", {className:"logline" + (t.role === "student" ? " st" : "")}, [
+    el("div", {className:"r", textContent: t.role === "student" ? `You (${t.typed ? "typed" : fmt(t.speakSec) + " speaking"}, ${t.words} words)` : "Ms. Cho"}),
+    el("div", {textContent: t.role === "student" ? t.text : (t.ack ? t.ack + " " : "") + t.q})])));
+}
+async function runFeedback(){
+  $("#fbLoading").hidden = false; npcState("thinking");
+  try {
+    const r = await run("aiFeedback", {level:S.level, theme:theme().name, topic:S.topicName, fbLang:S.fbLang, seconds:elapsed(), turns:S.turns});
+    S.history = r.history || S.history; S.fbData = r.feedback;
+    renderFeedback(r.feedback);
+  } catch(e){
+    $("#fbLoading").hidden = true; npcState(null);
+    $("#fbErr").textContent = ERR_TEXT[errCode(e)] || ERR_TEXT.UNKNOWN; $("#fbErr").hidden = false; $("#fbRetryRow").hidden = false;
+  }
+}
+$("#fbRetry").addEventListener("click", () => { $("#fbErr").hidden = true; $("#fbRetryRow").hidden = true; runFeedback(); });
+
+const bandsFor = (id) => S.rubric[id][S.level];
+const bandOf = (id, score) => bandsFor(id).find(b => score >= b[0] && score <= b[1]);
+const clampScore = (id, v) => { const n = Math.round(Number(v)); return isFinite(n) ? Math.max(0, Math.min(S.rubric[id].max, n)) : 0; };
+function renderFeedback(r){
+  const ko = S.fbLang === "ko";
+  $("#fbLoading").hidden = true; npcState(null);
+  $("#fbOverall").textContent = String(r.overall || "Here is my feedback on our discussion.");
+  $("#fbSupport").hidden = r.concern !== true;
+  $("#fbNote").textContent = ko
+    ? "연습용 예상 점수예요. 음성 인식으로 받아쓴 글을 바탕으로 AI가 평가해서, 발음과 억양은 반영되지 않았고 틀릴 수도 있어요. 실제 IO에서 Criterion A는 시험 전체를 보고 채점해요."
+    : "These are AI practice estimates based on a speech-to-text transcript, so pronunciation and intonation aren’t included, and the AI can be wrong. In the real IO, Criterion A covers the whole oral.";
+
+  const prog = (Array.isArray(r.progress) ? r.progress : []).filter(p => p && p.issue);
+  $("#progSec").hidden = !prog.length; $("#progBody").textContent = "";
+  $("#progTitle").textContent = ko ? "지난 연습과 비교" : "Since last time";
+  $("#progH1").textContent = ko ? "지난번 지적 사항" : "Earlier issue";
+  $("#progH2").textContent = ko ? "오늘" : "Today";
+  $("#progH3").textContent = ko ? "근거" : "Evidence";
+  const LBL = ko ? {improved:"좋아졌어요", still:"아직 반복돼요", unclear:"판단하기 어려워요"} : {improved:"Better this time", still:"Still coming up", unclear:"Not enough evidence"};
+  prog.forEach(p => {
+    const st = ["improved","still","unclear"].includes(p.status) ? p.status : "unclear";
+    $("#progBody").append(el("tr", {}, [el("td", {textContent:String(p.issue)}),
+      el("td", {}, [el("span", {className:"status-chip st-" + st, textContent:LBL[st]})]), el("td", {textContent:String(p.evidence || "")})]));
+  });
+
+  const list = $("#critList"); list.textContent = "";
+  ["A","B2","C"].forEach(id => {
+    const c = (r.criteria || []).find(x => String(x.id).toUpperCase() === id) || {};
+    const score = clampScore(id, c.score), max = S.rubric[id].max, band = bandOf(id, score);
+    const meter = el("div", {className:"meter"}); meter.setAttribute("aria-hidden", "true");
+    for (let i = 1; i <= max; i++) meter.append(el("i", {className: i <= score ? "on" : ""}));
+    const left = el("div", {className:"score"}, [el("span", {className:"n", textContent:String(score)}), el("span", {className:"of", textContent:" / " + max}),
+      el("span", {className:"band", textContent: band ? `Band ${band[0]}–${band[1]}` : "Below band 1"}), meter]);
+    const right = el("div", {}, [el("h3", {textContent:S.rubric[id].name}), el("p", {className:"sub", textContent:S.rubric[id].question}), el("p", {textContent:String(c.summary || ""), style:"margin:0"})]);
+    const addList = (label, arr) => { const items = (Array.isArray(arr) ? arr : []).filter(Boolean); if (!items.length) return;
+      right.append(el("div", {className:"lbl", textContent:label}), el("ul", {}, items.map(x => el("li", {textContent:String(x)})))); };
+    addList(ko ? "잘한 점" : "What worked", c.strengths);
+    addList(ko ? "더 발전시킬 점" : "What to work on", c.improve);
+    if (band) right.append(el("details", {}, [el("summary", {textContent:"What this band says in the IB rubric"}), el("p", {textContent:band[2]})]));
+    list.append(el("div", {className:"crit"}, [left, right]));
+  });
+  const corr = (Array.isArray(r.corrections) ? r.corrections : []).filter(x => x && x.said && x.better);
+  $("#corrSec").hidden = !corr.length; $("#corrBody").textContent = "";
+  corr.forEach(x => $("#corrBody").append(el("tr", {}, [el("td", {className:"said", textContent:String(x.said)}), el("td", {className:"better", textContent:String(x.better)}), el("td", {textContent:String(x.why || "")})])));
+  const up = (Array.isArray(r.upgrades) ? r.upgrades : []).filter(x => x && x.plain && x.richer);
+  $("#upSec").hidden = !up.length; $("#upBody").textContent = "";
+  up.forEach(x => $("#upBody").append(el("tr", {}, [el("td", {textContent:String(x.plain)}), el("td", {className:"better", textContent:String(x.richer)})])));
+  const nx = (Array.isArray(r.nextSteps) ? r.nextSteps : []).filter(Boolean);
+  $("#nextSec").hidden = !nx.length; $("#nextList").textContent = "";
+  nx.forEach(x => $("#nextList").append(el("li", {textContent:String(x)})));
+  $("#fbBody").hidden = false;
+  speak(String(r.overall || ""), ko ? "ko" : "en");
+}
+$("#againBtn").addEventListener("click", startInterview);
+$("#newBtn").addEventListener("click", () => { S.phase = "setup"; stopVoice(); npcState(null); renderLastTime(); show("setup"); });
+$("#toProgressBtn").addEventListener("click", () => { S.phase = "setup"; stopVoice(); renderProgress(); show("progress"); });
+
+/* ===================== Progress ===================== */
+function renderProgress(){
+  const h = S.history;
+  $("#progContent").hidden = !h.length;
+  $("#progSummary").textContent = h.length
+    ? `${h.length} practice session${h.length === 1 ? "" : "s"} so far. Your last practice was on ${dateStr(h[h.length - 1].date)}.`
+    : "You haven’t finished a practice yet. Your scores and recurring issues will show up here after your first feedback.";
+  if (!h.length) return;
+  drawChart(h.slice(-12));
+
+  const last3 = h.slice(-3), earlier = h.slice(0, -2), recent2 = h.slice(-2);
+  const count = (arr) => { const c = {}; arr.forEach(s => (s.tags || []).forEach(t => c[t] = (c[t] || 0) + 1)); return c; };
+  const c3 = count(last3), cEarly = count(earlier), cRecent = count(recent2);
+  const still = Object.keys(c3).filter(t => c3[t] >= 2).sort((a, b) => c3[b] - c3[a]);
+  const better = Object.keys(cEarly).filter(t => cEarly[t] >= 2 && !cRecent[t]);
+  const fill = (id, items, emptyText) => { const ul = $(id); ul.textContent = "";
+    if (!items.length){ ul.append(el("li", {className:"empty", textContent:emptyText})); return; }
+    items.forEach(x => ul.append(el("li", {textContent:x}))); };
+  fill("#issStill", still.map(t => `${t} (${c3[t]} of the last ${last3.length})`), "Nothing has repeated in your last three sessions.");
+  fill("#issBetter", better, h.length < 4 ? "Practise a few more times to see what’s improving." : "No clear improvements yet. Keep going!");
+  const last = h[h.length - 1];
+  fill("#issLast", (last.improve && last.improve.length ? last.improve : last.tags || []).slice(0, 4).map(String), "No specific issues last time.");
+
+  const tb = $("#sessBody"); tb.textContent = "";
+  h.slice().reverse().forEach(s => tb.append(el("tr", {}, [el("td", {textContent:dateStr(s.date)}), el("td", {textContent:s.level}),
+    el("td", {textContent:s.topic}), el("td", {textContent:String(s.A)}), el("td", {textContent:String(s.B2)}), el("td", {textContent:String(s.C)})])));
+}
+function drawChart(h){
+  const box = $("#chart"); box.textContent = "";
+  const W = Math.max(520, h.length * 70), H = 220, P = {l:40, r:20, t:14, b:34};
+  const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.style.width = "100%"; svg.style.minWidth = W + "px"; svg.style.height = "auto"; svg.style.display = "block";
+  svg.setAttribute("role", "img"); svg.setAttribute("aria-label", "Scores for each practice session as a percentage of the maximum");
+  const x = i => P.l + (h.length === 1 ? (W - P.l - P.r) / 2 : i * (W - P.l - P.r) / (h.length - 1));
+  const y = p => P.t + (1 - p) * (H - P.t - P.b);
+  const mk = (tag, attrs, text) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (text != null) n.textContent = text; svg.append(n); return n; };
+  [0, .5, 1].forEach(p => { mk("line", {x1:P.l, x2:W - P.r, y1:y(p), y2:y(p), stroke:"var(--line)"}); mk("text", {x:P.l - 8, y:y(p) + 4, "text-anchor":"end", "font-size":11, fill:"var(--muted)"}, Math.round(p * 100) + "%"); });
+  h.forEach((s, i) => mk("text", {x:x(i), y:H - 10, "text-anchor":"middle", "font-size":11, fill:"var(--muted)"}, new Date(s.date).toLocaleDateString("en-GB", {day:"numeric", month:"short"})));
+  [["A", 12, "var(--lineA)"], ["B2", 6, "var(--lineB)"], ["C", 6, "var(--lineC)"]].forEach(([k, max, col]) => {
+    const pts = h.map((s, i) => `${x(i)},${y((Number(s[k]) || 0) / max)}`).join(" ");
+    if (h.length > 1) mk("polyline", {points:pts, fill:"none", stroke:col, "stroke-width":2.5, "stroke-linejoin":"round"});
+    h.forEach((s, i) => { const c = mk("circle", {cx:x(i), cy:y((Number(s[k]) || 0) / max), r:4, fill:col}); const t = document.createElementNS(NS, "title"); t.textContent = `${k}: ${s[k]} / ${max} (${s.topic})`; c.append(t); });
+  });
+  box.append(svg);
+}
+
+/* ===================== Teacher ===================== */
+async function loadTeacher(){
+  $("#tLoading").hidden = false; $("#tBody").textContent = "";
+  try {
+    const r = await run("classOverview");
+    $("#sheetLink").href = r.sheetUrl;
+    if (!r.students.length) $("#tBody").append(el("tr", {}, [el("td", {colSpan:8, className:"empty", textContent:"No practice sessions yet."})]));
+    r.students.forEach(s => $("#tBody").append(el("tr", {}, [el("td", {textContent:s.email}), el("td", {textContent:String(s.sessions)}),
+      el("td", {textContent:dateStr(s.last)}), el("td", {textContent:String(s.A)}), el("td", {textContent:String(s.B2)}), el("td", {textContent:String(s.C)}),
+      el("td", {textContent:s.topTags.join(", ")}), el("td", {textContent:s.concerns ? String(s.concerns) : "", style:s.concerns ? "color:var(--rec);font-weight:700" : ""})])));
+  } catch(e){ $("#tBody").append(el("tr", {}, [el("td", {colSpan:8, className:"err", textContent:ERR_TEXT[errCode(e)] || ERR_TEXT.UNKNOWN})])); }
+  finally { $("#tLoading").hidden = true; }
+}
+</script>
+</body>
+</html>
