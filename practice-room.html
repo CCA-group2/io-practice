@@ -285,6 +285,7 @@ td.better{font-weight:700}
     </div>
     <div class="startrow">
       <button class="primary" id="startBtn" type="button" disabled>Start the discussion</button>
+      <span class="muted small" id="allowText" hidden></span>
       <button class="linkbtn" id="randomBtn" type="button">Pick a random theme and topic</button>
     </div>
     <div class="notice" id="setupNotice" hidden></div>
@@ -883,12 +884,13 @@ const run = (fn, ...args) => new Promise((resolve, reject) => {
 setInterval(() => { if (relay && relay.closed) showBridgeLost(); }, 4000);
 const errCode = e => {
   const m = String((e && e.message) || e || "");
-  return ["NO_USER","NOT_SCHOOL","RATE_LIMIT","AI_BUSY","AI_FORMAT","AI_ERROR","NO_API_KEY","NOT_TEACHER","BAD_REQUEST","NO_RELAY","TIMEOUT"].find(c => m.includes(c)) || "UNKNOWN";
+  return ["NO_USER","NOT_SCHOOL","RATE_LIMIT","AI_BUSY","AI_FORMAT","AI_ERROR","NO_API_KEY","NOT_TEACHER","BAD_REQUEST","NO_RELAY","TIMEOUT","DAILY_LIMIT"].find(c => m.includes(c)) || "UNKNOWN";
 };
 const ERR_TEXT = {
   NO_USER:"Sign in with your school Google account, then open this page again.",
   NOT_SCHOOL:"This app only works with a school Google account. Switch accounts and open the page again.",
-  RATE_LIMIT:"You’ve practised a lot today. Try again in a few hours.",
+  RATE_LIMIT:"Ms. Cho has answered a lot of requests from you today. Please try again tomorrow.",
+  DAILY_LIMIT:"You’ve finished all your practices for today. Great work! You can practise again tomorrow (the count resets at midnight).",
   AI_BUSY:"Ms. Cho is busy right now. Wait a minute and try again.",
   AI_FORMAT:"The feedback came back in the wrong format. Try again.",
   NO_API_KEY:"The app isn’t set up yet. Ask your teacher to add the API key.",
@@ -928,7 +930,7 @@ function show(id){
 
 /* ===================== Boot ===================== */
 connectRelay().then(() => run("bootstrap")).then(b => {
-  S.history = b.history || []; S.rubric = b.rubric; S.teacher = b.teacher;
+  S.history = b.history || []; S.rubric = b.rubric; S.teacher = b.teacher; S.allowance = b.allowance || null;
   $("#nav").hidden = false; $("#navTeacher").hidden = !b.teacher;
   if (!b.configured){ $("#setupNotice").hidden = false; $("#setupNotice").textContent = ERR_TEXT.NO_API_KEY; }
   renderThemes(); renderLastTime(); show("setup");
@@ -970,7 +972,14 @@ function renderTopics(){
     box.append(el("label", {className:"chip"}, [inp, el("span", {textContent:tp.name})]));
   });
 }
-function syncStart(){ $("#startBtn").disabled = !topic(); }
+const practicesLeft = () => (S.allowance && S.allowance.limit) ? S.allowance.left : 999;
+function syncStart(){
+  $("#startBtn").disabled = !topic() || practicesLeft() <= 0;
+  const t = $("#allowText"), a = S.allowance;
+  if (!a || !a.limit){ t.hidden = true; return; }
+  t.hidden = false;
+  t.textContent = a.left > 0 ? `Practices left today: ${a.left} of ${a.limit}` : "You’ve used all of today’s practices. Come back tomorrow!";
+}
 function renderLastTime(){
   const box = $("#lastTime"); box.textContent = "";
   const last = S.history[S.history.length - 1];
@@ -1166,6 +1175,7 @@ function hideAnswerErr(){ $("#answerErr").hidden = true; }
 const MIN_Q = 3, MAX_Q = 4;
 let tick = null;
 function startInterview(){
+  if (practicesLeft() <= 0){ S.phase = "setup"; show("setup"); syncStart(); return; }
   S.phase = "talk"; S.turns = []; S.used = new Set(); S.clockMs = 0; S.clockRun = false; S.typing = false; S.fbData = null;
   $("#ctxLevel").textContent = S.level;
   $("#ctxTopic").textContent = theme().name + ": " + S.topicName;
@@ -1300,7 +1310,7 @@ async function runFeedback(){
   $("#fbLoading").hidden = false; npcState("thinking");
   try {
     const r = await run("aiFeedback", {level:S.level, theme:theme().name, topic:S.topicName, fbLang:S.fbLang, seconds:elapsed(), turns:S.turns});
-    S.history = r.history || S.history; S.fbData = r.feedback;
+    S.history = r.history || S.history; S.fbData = r.feedback; if (r.allowance) S.allowance = r.allowance; syncStart();
     renderFeedback(r.feedback);
   } catch(e){
     $("#fbLoading").hidden = true; npcState(null);
